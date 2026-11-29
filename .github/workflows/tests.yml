@@ -1,0 +1,20 @@
+name: tests
+
+on: [pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Compile and run JUnit tests
+        run: |
+          JAR=junit-platform-console-standalone-1.11.4.jar
+          curl -sSfLO https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/1.11.4/$JAR
+          javac -d out $(find main -name '*.java')
+          javac -d out -cp out:$JAR $(find test -name '*.java')
+          xvfb-run java -jar $JAR execute --class-path out --scan-class-path out

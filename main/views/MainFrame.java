@@ -1,0 +1,59 @@
+package views;
+
+import javax.swing.JFrame;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
+import javax.swing.JSplitPane;
+import models.DocumentStore;
+import models.Query;
+
+/** The app's only frame: File and Search menus, document list on the left, search tabs on the right. */
+public class MainFrame extends JFrame {
+
+    private final DocumentListPanel documentList;
+    private final SearchTabbedPane searchTabs = new SearchTabbedPane();
+
+    public MainFrame(DocumentStore store) {
+        super("Local Search Engine");
+        documentList = new DocumentListPanel(store);
+
+        JMenuItem importItem = new JMenuItem("Import");
+        importItem.addActionListener(e -> new ImportDialog(this, store).open());
+        JMenuItem exitItem = new JMenuItem("Exit");
+        exitItem.addActionListener(e -> System.exit(0));
+        JMenuItem searchByItem = new JMenuItem("Search By");
+        searchByItem.addActionListener(e -> searchBy());
+
+        JMenu fileMenu = new JMenu("File");
+        fileMenu.add(importItem);
+        fileMenu.add(exitItem);
+        JMenu searchMenu = new JMenu("Search");
+        searchMenu.add(searchByItem);
+
+        JMenuBar menuBar = new JMenuBar();
+        menuBar.add(fileMenu);
+        menuBar.add(searchMenu);
+        setJMenuBar(menuBar);
+
+        add(new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, documentList, searchTabs));
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setSize(1200, 750);
+    }
+
+    private void searchBy() {
+        String term = JOptionPane.showInputDialog(this, "Search for:");
+        if (term != null && !term.isBlank()) {
+            searchTabs.openSearch(new Query(term));
+        }
+    }
+
+    public DocumentListPanel getDocumentList() {
+        return documentList;
+    }
+
+    public SearchTabbedPane getSearchTabs() {
+        return searchTabs;
+    }
+}
