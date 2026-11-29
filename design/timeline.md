@@ -5,7 +5,7 @@ Owner: P1.
 | Role | Name | Area | Design files |
 |---|---|---|---|
 | P1 | Mitchell Chen | Setup, models, main frame, integration | README, class-diagram, timeline |
-| P2 | | Storage + import logic | goals, uc1-import |
+| P2 | Derek De Luna | Storage + import logic | goals, uc1-import |
 | P3 | | Search + build scripts | uc2-search |
 | P4 | | Document list, delete, import UI | uc3-manage |
 | P5 | | Search tabs | threading, adjustment |
