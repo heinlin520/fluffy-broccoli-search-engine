@@ -4,7 +4,7 @@ import java.nio.file.Path;
 
 /**
  * Copies a file into the document store in the background. The import UI depends on this
- * interface only, so it can be tested with a fake and plugged into the real import service later.
+ * interface only, so it can be tested with a mock and plugged into the real import service later.
  */
 public interface FileImporter {
 
