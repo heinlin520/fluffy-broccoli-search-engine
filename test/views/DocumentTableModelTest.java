@@ -63,4 +63,25 @@ class DocumentTableModelTest {
         assertEquals(Boolean.TRUE, model.getValueAt(1, DocumentTableModel.DELETE_COLUMN));
         assertEquals(List.of("B"), model.getCheckedTitles());
     }
+
+    @Test
+    void checkedBoxesSurviveARefresh() {
+        model.setDocuments(List.of(new Document("A", ""), new Document("B", "")));
+        model.setValueAt(true, 1, DocumentTableModel.DELETE_COLUMN);
+
+        model.setDocuments(List.of(new Document("A", ""), new Document("B", ""), new Document("C", "")));
+
+        assertEquals(List.of("B"), model.getCheckedTitles());
+    }
+
+    @Test
+    void checkMarkIsForgottenWhenTheDocumentDisappears() {
+        model.setDocuments(List.of(new Document("A", "")));
+        model.setValueAt(true, 0, DocumentTableModel.DELETE_COLUMN);
+
+        model.setDocuments(List.of());
+        model.setDocuments(List.of(new Document("A", "")));
+
+        assertEquals(Boolean.FALSE, model.getValueAt(0, DocumentTableModel.DELETE_COLUMN));
+    }
 }

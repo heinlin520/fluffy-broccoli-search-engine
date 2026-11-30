@@ -3,6 +3,7 @@ package views;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import javax.swing.table.AbstractTableModel;
 import models.Document;
 
@@ -22,6 +23,8 @@ public class DocumentTableModel extends AbstractTableModel {
     /** Shows these documents, in this order. Must be called on the GUI thread. */
     public void setDocuments(List<Document> newDocuments) {
         documents = List.copyOf(newDocuments);
+        Set<String> titles = documents.stream().map(Document::getTitle).collect(Collectors.toSet());
+        checkedTitles.retainAll(titles);
         fireTableDataChanged();
     }
 
