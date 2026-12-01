@@ -1,5 +1,6 @@
 out/
 *.jar
+!build/lib/*.jar
 .idea/
 *.iml
 .DS_Store
