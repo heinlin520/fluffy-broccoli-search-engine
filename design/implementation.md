@@ -30,7 +30,55 @@ _To be written by P2._
 
 ## P3: Search and build scripts
 
-_To be written by P3._
+**Main classes.**
+
+```java
+public final class PhraseMatcher {
+    public static int firstMatch(Document doc, Query query);  // -1 if none
+    public static int[] findAll(Document doc, Query query);   // ascending, non-overlapping
+}
+public final class SnippetBuilder {
+    public static final int CONTEXT = 40;
+    public static String build(String text, int matchStart, int matchLength);
+}
+public class SearchService {
+    public SearchService(DocumentStore store);                // one thread per core
+    public SearchService(DocumentStore store, int threads);
+    public List<SearchResult> search(Query query);
+    public List<SearchResult> search(Query query, IntConsumer progress, BooleanSupplier cancelled);
+    public void shutdown();
+}
+```
+
+**Coupling.** Matching relies on `Document.getLowerText()` and `Query.getLowerPhrase()` being
+lowercased the same way and having the same length as the original text. If either changes, the
+snippet and highlight positions break. P5's search tab calls
+`search(query, progress, cancelled)` from a `SwingWorker`, and P6's viewer uses
+`PhraseMatcher.findAll` for the highlights and "x of n". `SearchService` only depends on the
+`DocumentStore` interface, so it works with both the in-memory and the file store.
+**Ownership:** `App` should create **one** `SearchService` and pass it to the search tabs. Each
+instance owns a thread pool that lives until `shutdown()`, so creating one per tab would leave
+idle threads behind for every tab ever opened. Several tabs can search on the shared instance at
+the same time.
+
+**Tricky pieces.**
+
+1. **Progress comes from the caller's thread, not the pool.** The calling thread waits on an
+   `ExecutorCompletionService` with a 50 ms timeout. When a document finishes it reports progress
+   if the whole percent went up (so at most 101 reports, however many documents), and on every
+   wake-up it checks `cancelled`. The UI therefore never gets callbacks
+   from several threads at once, and a Cancel is noticed within about 50 ms even while documents
+   are still being matched.
+2. **Order does not depend on thread timing.** Each task writes into its own slot of a
+   `SearchResult[]` indexed by title order. `Future.get()` on each finished task also guarantees
+   the caller sees that write (happens-before), so the array needs no locking.
+3. **Two ways to cancel.** `cancelled` returning true, or an interrupt (what
+   `SwingWorker.cancel(true)` does when a tab is closed), both stop the remaining tasks and throw
+   `CancellationException`. On an interrupt the thread's interrupt flag is set again, so the
+   caller can still see it.
+4. **Build scripts on Windows and macOS.** Java on Windows separates classpath entries with `;`,
+   macOS/Linux with `:`. `build/env.sh` picks the right one from `uname -s`. Source files are passed
+   to `javac` through a file (`@out/main-sources.txt`) to avoid Windows command-line length limits.
 
 ## P4: Document list, delete, import UI
 
