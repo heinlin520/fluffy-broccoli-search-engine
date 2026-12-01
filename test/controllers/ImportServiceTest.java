@@ -160,4 +160,47 @@ class ImportServiceTest {
         }
         assertTrue(ms < 2000, "5 MB import took " + ms + " ms (target < 2000)");
     }
+    //Stands in for P4's import UI: records what FileImporter.Listener is told.
+    static class UiRecorder implements FileImporter.Listener
+    {
+        final CountDownLatch finishedLatch = new CountDownLatch(1);
+        final List<Integer> percents = new CopyOnWriteArrayList<>();
+        volatile String outcome;
+
+        public void progress(int percent) { percents.add(percent); }
+        public void finished() { outcome = "finished"; finishedLatch.countDown(); }
+        public void failed(String message) { outcome = "failed: " + message; finishedLatch.countDown(); }
+        public void cancelled() { outcome = "cancelled"; finishedLatch.countDown(); }
+
+        void await() throws InterruptedException {
+            assertTrue(finishedLatch.await(20, TimeUnit.SECONDS), "import did not finish");
+        }
+    }
+
+    //P4's import UI talks to ImportService through FileImporter.
+    @Test
+    void worksThroughP4sFileImporterInterface() throws Exception
+    {
+        FileImporter importer = service;
+        UiRecorder ui = new UiRecorder();
+        importer.start(makeFile("ui.txt", 300_000), "from ui", ui);
+        ui.await();
+
+        assertEquals("finished", ui.outcome);
+        assertEquals(100, ui.percents.get(ui.percents.size() - 1));
+        assertTrue(store.findByTitle("from ui").isPresent());
+    }
+
+    //A failure reaches P4's UI as a message.
+    @Test
+    void missingFileReportsFailedThroughFileImporter() throws Exception
+    {
+        UiRecorder ui = new UiRecorder();
+        service.start(dir.resolve("does-not-exist.txt"), "missing", ui);
+        ui.await();
+
+        assertTrue(ui.outcome.startsWith("failed: "), ui.outcome);
+        assertFalse(store.findByTitle("missing").isPresent());
+    }
+
 }

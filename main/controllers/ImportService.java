@@ -1,17 +1,17 @@
 package controllers;
 
-import models.*;
-
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import models.*;
 
 //Imports a file on a background thread so GUI doesn't freeze.
 //The store is only touched at the very end, so cancelling leaves nothing behind.
-public class ImportService {
+//Implements P4's FileImporter so the import UI can use it directly.
+public class ImportService implements FileImporter {
     static final int CHUNK = 64 * 1024;
     static final long MAX_BYTES = 200L * 1024 * 1024;
 
@@ -43,9 +43,26 @@ public class ImportService {
         {
             throw new IllegalArgumentException("title can't be blank");
         }
-        Job job = new Job(source, title.trim(), listener);
+        ImportJob job = new ImportJob(source, title.trim(), listener);
         pool.execute(job);
         return job;
+    }
+
+    //FileImporter version for P4's import UI: same import, P4's listener methods.
+    @Override
+    public FileImporter.Job start(Path source, String title, FileImporter.Listener listener)
+    {
+        Objects.requireNonNull(listener, "listener");
+        return start(source, title, new ImportListener()
+        {
+            @Override public void onProgress(int percent) { listener.progress(percent); }
+            @Override public void onDone(Document document) { listener.finished(); }
+            @Override public void onCancelled() { listener.cancelled(); }
+            @Override public void onFailed(Exception error)
+            {
+                listener.failed(error.getMessage() != null ? error.getMessage() : error.toString());
+            }
+        });
     }
 
     public void shutdown()
@@ -54,7 +71,7 @@ public class ImportService {
     }
 
     //One import: does the work and is the handle for cancelling.
-    private final class Job implements Runnable, ImportTask
+    private final class ImportJob implements Runnable, ImportTask
     {
         private final Path source;
         private final String title;
@@ -62,7 +79,7 @@ public class ImportService {
         private volatile boolean cancelled;
         private int lastPercent = -1;
 
-        Job(Path source, String title, ImportListener listener)
+        ImportJob(Path source, String title, ImportListener listener)
         {
             this.source = source;
             this.title = title;
@@ -145,4 +162,3 @@ public class ImportService {
         }
     }
 }
-
