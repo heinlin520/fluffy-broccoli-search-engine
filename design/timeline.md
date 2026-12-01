@@ -6,7 +6,7 @@ Owner: P1.
 |---|---|---|---|
 | P1 | Mitchell Chen | Setup, models, main frame, integration | README, class-diagram, timeline |
 | P2 | Derek De Luna | Storage + import logic | goals, uc1-import |
-| P3 | | Search + build scripts | uc2-search |
+| P3 | Andrew Porasl | Search + build scripts | uc2-search |
 | P4 | | Document list, delete, import UI | uc3-manage |
 | P5 | | Search tabs | threading, adjustment |
 | P6 | | Viewer + download | uc4-read, uc5-download |
