@@ -39,6 +39,8 @@ public class DocumentListPanel extends JPanel {
         super(new BorderLayout());
         this.store = store;
         this.progressPanel = new ImportProgressPanel(tracker);
+        new ImportFailureNotifier(tracker, text ->
+                JOptionPane.showMessageDialog(this, text, "Import failed", JOptionPane.ERROR_MESSAGE));
         add(new JScrollPane(createTable()), BorderLayout.CENTER);
         add(createSouth(), BorderLayout.SOUTH);
         // The store may call this from a background thread; Swing must only be touched on the GUI thread.
