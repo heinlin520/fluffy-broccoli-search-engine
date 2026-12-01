@@ -60,14 +60,28 @@ class ImportTrackerTest {
     }
 
     @Test
-    void cancelStopsTheImportAndRemovesIt() {
+    void cancelOnlyAsksTheImporterToStopAndTheRowStaysUntilItReportsBack() {
         tracker.start(FILE, "Notes");
 
         tracker.cancel("Notes");
 
         assertTrue(importer.last().isCancelled());
+        assertTrue(tracker.isImporting("Notes")); // still winding down
+
+        importer.last().confirmCancelled();
+
         assertTrue(tracker.getRunning().isEmpty());
         tracker.cancel("Nothing"); // unknown title: nothing happens
+    }
+
+    @Test
+    void importThatFinishesDespiteBeingCancelledIsStillRemoved() {
+        tracker.start(FILE, "Notes");
+        tracker.cancel("Notes");
+
+        importer.last().finish(); // the cancel came too late
+
+        assertTrue(tracker.getRunning().isEmpty());
     }
 
     @Test

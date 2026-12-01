@@ -62,10 +62,14 @@ public class MockFileImporter implements FileImporter {
             listener.failed(message);
         }
 
-        /** Like the real service, a cancelled import reports that it was cancelled. */
+        /** Like the real service, cancel only asks the import to stop. It reports back later. */
         @Override
         public void cancel() {
             cancelled = true;
+        }
+
+        /** The import notices the request and reports that it stopped. */
+        public void confirmCancelled() {
             listener.cancelled();
         }
     }
